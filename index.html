@@ -12,21 +12,25 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
+      padding: 16px 0;
       background: #050505;
       color: #fff;
       font-family: Arial, Helvetica, sans-serif;
-      overflow: hidden;
     }
     .game-wrap { width: min(960px, calc(100vw - 24px)); text-align: center; }
     h1 { margin: 0 0 10px; font-size: clamp(24px, 5vw, 42px); letter-spacing: 0.15em; }
+    .board {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 4px solid #fff;
+      background: #000;
+      box-shadow: 0 0 24px rgba(255, 255, 255, 0.12);
+    }
     canvas {
       display: block;
       width: 100%;
-      height: auto;
-      max-height: calc(100vh - 150px);
-      border: 4px solid #fff;
+      height: 100%;
       background: #000;
-      image-rendering: pixelated;
     }
     .legend { margin: 8px 0 0; color: #bbb; font: 12px monospace; letter-spacing: 0.08em; }
     .controls { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
@@ -40,12 +44,21 @@
       cursor: pointer;
     }
     button:hover, button:focus-visible { background: #fff; color: #000; }
+    @media (max-height: 500px) {
+      body { padding: 8px 0; }
+      h1 { margin-bottom: 4px; font-size: 24px; }
+      .legend { margin-top: 4px; }
+      .controls { margin-top: 4px; }
+      button { padding: 6px 12px; }
+    }
   </style>
 </head>
 <body>
   <main class="game-wrap">
     <h1>PONG</h1>
-    <canvas id="game" width="960" height="540" aria-label="Classic Pong against the computer"></canvas>
+    <div class="board">
+      <canvas id="game" width="960" height="540" aria-label="Classic Pong against the computer"></canvas>
+    </div>
     <p class="legend">YOU: W / S &nbsp; · &nbsp; OPPONENT: COMPUTER</p>
     <div class="controls">
       <button id="pause" type="button">Pause</button>
@@ -134,7 +147,7 @@
       if (keys.s || keys.S) left.y += playerSpeed * dt;
       left.y = clamp(left.y, 0, H - left.h);
 
-      // The computer tracks the ball, but moves more slowly so it remains beatable.
+      // The computer tracks the ball, but moves slowly enough to remain beatable.
       let targetY = H / 2;
       if (ball.vx > 0) {
         const timeToPaddle = Math.max(0, (right.x - ball.x) / ball.vx / 60);
@@ -145,8 +158,7 @@
         targetY = predictedY + ball.r;
       }
       const aiCenter = right.y + right.h / 2;
-      const aiStep = clamp(targetY - aiCenter, -360 * dt, 360 * dt);
-      right.y = clamp(right.y + aiStep, 0, H - right.h);
+      right.y = clamp(right.y + clamp(targetY - aiCenter, -360 * dt, 360 * dt), 0, H - right.h);
 
       ball.x += ball.vx * dt * 60;
       ball.y += ball.vy * dt * 60;
