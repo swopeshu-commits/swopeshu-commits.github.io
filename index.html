@@ -17,30 +17,19 @@
       font-family: Arial, Helvetica, sans-serif;
       overflow: hidden;
     }
-    .game-wrap {
-      width: min(960px, calc(100vw - 24px));
-      text-align: center;
-    }
-    h1 {
-      margin: 0 0 10px;
-      font-size: clamp(24px, 5vw, 42px);
-      letter-spacing: 0.15em;
-    }
+    .game-wrap { width: min(960px, calc(100vw - 24px)); text-align: center; }
+    h1 { margin: 0 0 10px; font-size: clamp(24px, 5vw, 42px); letter-spacing: 0.15em; }
     canvas {
       display: block;
       width: 100%;
       height: auto;
-      max-height: calc(100vh - 130px);
+      max-height: calc(100vh - 150px);
       border: 4px solid #fff;
       background: #000;
       image-rendering: pixelated;
     }
-    .controls {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 10px;
-    }
+    .legend { margin: 8px 0 0; color: #bbb; font: 12px monospace; letter-spacing: 0.08em; }
+    .controls { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
     button {
       padding: 9px 16px;
       border: 2px solid #fff;
@@ -56,7 +45,8 @@
 <body>
   <main class="game-wrap">
     <h1>PONG</h1>
-    <canvas id="game" width="960" height="540" aria-label="Classic Pong game"></canvas>
+    <canvas id="game" width="960" height="540" aria-label="Classic Pong against the computer"></canvas>
+    <p class="legend">YOU: W / S &nbsp; · &nbsp; OPPONENT: COMPUTER</p>
     <div class="controls">
       <button id="pause" type="button">Pause</button>
       <button id="reset" type="button">Reset</button>
@@ -72,16 +62,18 @@
     const W = canvas.width;
     const H = canvas.height;
     const keys = {};
-
-    const left = { x: 30, y: H / 2 - 50, w: 16, h: 100, dy: 0 };
-    const right = { x: W - 46, y: H / 2 - 50, w: 16, h: 100, dy: 0 };
+    const left = { x: 30, y: H / 2 - 50, w: 16, h: 100 };
+    const right = { x: W - 46, y: H / 2 - 50, w: 16, h: 100 };
     const ball = { x: W / 2, y: H / 2, r: 9, vx: 5, vy: 4 };
 
     let leftScore = 0;
     let rightScore = 0;
-    let running = true;
     let paused = false;
     let lastTime = 0;
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
 
     function resetBall(direction = Math.random() > 0.5 ? 1 : -1) {
       ball.x = W / 2;
@@ -97,15 +89,12 @@
       right.y = H / 2 - right.h / 2;
       resetBall();
       paused = false;
-      running = true;
       pauseButton.textContent = 'Pause';
+      lastTime = performance.now();
+      draw();
     }
 
-    function clamp(value, min, max) {
-      return Math.max(min, Math.min(max, value));
-    }
-
-    function drawRect(paddle) {
+    function drawPaddle(paddle) {
       ctx.fillStyle = '#fff';
       ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
     }
@@ -115,14 +104,10 @@
       ctx.fillRect(0, 0, W, H);
 
       ctx.fillStyle = '#fff';
-      ctx.fillRect(W / 2 - 2, 0, 4, H);
+      for (let y = 0; y < H; y += 36) ctx.fillRect(W / 2 - 2, y, 4, 18);
 
-      for (let y = 0; y < H; y += 36) {
-        ctx.fillRect(W / 2 - 2, y, 4, 18);
-      }
-
-      drawRect(left);
-      drawRect(right);
+      drawPaddle(left);
+      drawPaddle(right);
 
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
@@ -144,18 +129,24 @@
     }
 
     function update(dt) {
-      const speed = 520 * dt;
+      const playerSpeed = 520;
+      if (keys.w || keys.W) left.y -= playerSpeed * dt;
+      if (keys.s || keys.S) left.y += playerSpeed * dt;
+      left.y = clamp(left.y, 0, H - left.h);
 
-      if (keys.ArrowUp) right.dy = -speed;
-      else if (keys.ArrowDown) right.dy = speed;
-      else right.dy = 0;
-
-      if (keys.w || keys.W) left.dy = -speed;
-      else if (keys.s || keys.S) left.dy = speed;
-      else left.dy = 0;
-
-      left.y = clamp(left.y + left.dy, 0, H - left.h);
-      right.y = clamp(right.y + right.dy, 0, H - right.h);
+      // The computer tracks the ball, but moves more slowly so it remains beatable.
+      let targetY = H / 2;
+      if (ball.vx > 0) {
+        const timeToPaddle = Math.max(0, (right.x - ball.x) / ball.vx / 60);
+        let predictedY = ball.y + ball.vy * 60 * timeToPaddle;
+        const bouncePeriod = H - ball.r * 2;
+        predictedY = ((predictedY - ball.r) % (bouncePeriod * 2) + bouncePeriod * 2) % (bouncePeriod * 2);
+        if (predictedY > bouncePeriod) predictedY = bouncePeriod * 2 - predictedY;
+        targetY = predictedY + ball.r;
+      }
+      const aiCenter = right.y + right.h / 2;
+      const aiStep = clamp(targetY - aiCenter, -360 * dt, 360 * dt);
+      right.y = clamp(right.y + aiStep, 0, H - right.h);
 
       ball.x += ball.vx * dt * 60;
       ball.y += ball.vy * dt * 60;
@@ -169,21 +160,20 @@
         ball.vy *= -1;
       }
 
-      function hitPaddle(paddle) {
+      function hits(paddle) {
         return ball.x - ball.r <= paddle.x + paddle.w &&
           ball.x + ball.r >= paddle.x &&
           ball.y + ball.r >= paddle.y &&
           ball.y - ball.r <= paddle.y + paddle.h;
       }
 
-      if (ball.vx < 0 && hitPaddle(left)) {
+      if (ball.vx < 0 && hits(left)) {
         ball.x = left.x + left.w + ball.r;
         const offset = (ball.y - (left.y + left.h / 2)) / (left.h / 2);
         ball.vx = Math.abs(ball.vx) + 0.25;
         ball.vy = offset * 6;
       }
-
-      if (ball.vx > 0 && hitPaddle(right)) {
+      if (ball.vx > 0 && hits(right)) {
         ball.x = right.x - ball.r;
         const offset = (ball.y - (right.y + right.h / 2)) / (right.h / 2);
         ball.vx = -(Math.abs(ball.vx) + 0.25);
@@ -201,7 +191,6 @@
     }
 
     function loop(time) {
-      if (!running) return;
       const dt = Math.min((time - lastTime) / 1000 || 0, 0.025);
       lastTime = time;
       if (!paused) update(dt);
@@ -217,22 +206,13 @@
     }
 
     window.addEventListener('keydown', (event) => {
-      if (['ArrowUp', 'ArrowDown', ' ', 'w', 'W', 's', 'S'].includes(event.key)) {
-        event.preventEvent();
-      }
+      if ([' ', 'w', 'W', 's', 'S'].includes(event.key)) event.preventDefault();
       keys[event.key] = true;
-      if (event.key === ' ' || event.key === 'Enter') togglePause();
-      if (event.key.toLowerCase() === 'p') togglePause();
+      if (!event.repeat && (event.key === ' ' || event.key.toLowerCase() === 'p')) togglePause();
     });
 
     window.addEventListener('keyup', (event) => {
       keys[event.key] = false;
-    });
-
-    canvas.addEventListener('pointermove', (event) => {
-      const rect = canvas.getBoundingRect();
-      const y = (event.clientY - rect.top) / rect.height * H;
-      right.y = clamp(y - right.h / 2, 0, H - right.h);
     });
 
     pauseButton.addEventListener('click', togglePause);
