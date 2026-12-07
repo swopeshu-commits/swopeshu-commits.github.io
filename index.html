@@ -3,89 +3,94 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Classic Pong</title>
+  <title>Pong</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
       min-height: 100vh;
+      margin: 0;
       display: grid;
       place-items: center;
-      padding: 16px 0;
+      padding: 24px 12px;
       background: #050505;
       color: #fff;
       font-family: Arial, Helvetica, sans-serif;
     }
-    .game-wrap { width: min(960px, calc(100vw - 24px)); text-align: center; }
-    h1 { margin: 0 0 10px; font-size: clamp(24px, 5vw, 42px); letter-spacing: 0.15em; }
-    .board {
-      display: grid;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      border: 4px solid #fff;
-      background: #000;
-      box-shadow: 0 0 24px rgba(255, 255, 255, 0.12);
-      overflow: hidden;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      min-width: 0;
-      min-height: 0;
-      background: #000;
-    }
-    .legend { margin: 8px 0 0; color: #bbb; font: 12px monospace; letter-spacing: 0.08em; }
-    .controls { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+    .screen { width: min(960px, 100%); text-align: center; }
+    h1 { margin: 0 0 16px; font-size: clamp(36px, 8vw, 64px); letter-spacing: 0.16em; }
+    .title-screen p { margin: 0 0 28px; color: #bbb; font: 14px monospace; letter-spacing: 0.08em; }
     button {
-      padding: 9px 16px;
+      min-width: 112px;
+      padding: 12px 20px;
       border: 2px solid #fff;
       border-radius: 0;
       background: #000;
       color: #fff;
+      font-size: 16px;
       font-weight: 700;
       cursor: pointer;
     }
     button:hover, button:focus-visible { background: #fff; color: #000; }
-    @media (max-height: 500px) {
-      body { padding: 8px 0; }
-      h1 { margin-bottom: 4px; font-size: 24px; }
-      .legend { margin-top: 4px; }
-      .controls { margin-top: 4px; }
-      button { padding: 6px 12px; }
+    .game-screen[hidden], .title-screen[hidden] { display: none; }
+    .scoreline { margin: 0 0 10px; font: 16px monospace; letter-spacing: 0.08em; }
+    #game {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border: 4px solid #fff;
+      background: #000;
+      box-shadow: 0 0 24px rgba(255, 255, 255, 0.12);
     }
+    .legend { margin: 10px 0; color: #bbb; font: 12px monospace; letter-spacing: 0.08em; }
+    .controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .controls button { min-width: 96px; padding: 9px 16px; font-size: 14px; }
   </style>
 </head>
 <body>
-  <main class="game-wrap">
-    <h1>PONG</h1>
-    <div class="board">
-      <canvas id="game" width="960" height="540" aria-label="Classic Pong against the computer"></canvas>
-    </div>
-    <p class="legend">YOU: W / S &nbsp; · &nbsp; OPPONENT: COMPUTER</p>
-    <div class="controls">
-      <button id="pause" type="button">Pause</button>
-      <button id="reset" type="button">Reset</button>
-    </div>
+  <main class="screen">
+    <section class="title-screen" id="titleScreen" aria-labelledby="title">
+      <h1 id="title">PONG</h1>
+      <p>FIRST TO 5 POINTS WINS</p>
+      <button id="playButton" type="button">Play</button>
+    </section>
+
+    <section class="game-screen" id="gameScreen" aria-label="Pong game" hidden>
+      <h1>PONG</h1>
+      <p class="scoreline" id="scoreline" aria-live="polite">YOU 0 &nbsp; : &nbsp; 0 COMPUTER</p>
+      <canvas id="game" width="960" height="540" aria-label="Pong game. Use W and S to move your paddle."></canvas>
+      <p class="legend">MOVE: W / S &nbsp; · &nbsp; FIRST TO 5 POINTS WINS</p>
+      <div class="controls">
+        <button id="pauseButton" type="button">Pause</button>
+        <button id="menuButton" type="button">Main Menu</button>
+      </div>
+    </section>
   </main>
 
   <script>
+    const titleScreen = document.getElementById('titleScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const playButton = document.getElementById('playButton');
+    const pauseButton = document.getElementById('pauseButton');
+    const menuButton = document.getElementById('menuButton');
+    const scoreline = document.getElementById('scoreline');
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
-    const pauseButton = document.getElementById('pause');
-    const resetButton = document.getElementById('reset');
 
     const W = canvas.width;
     const H = canvas.height;
-    const keys = {};
-    const left = { x: 30, y: H / 2 - 50, w: 16, h: 100 };
-    const right = { x: W - 46, y: H / 2 - 50, w: 16, h: 100 };
-    const ball = { x: W / 2, y: H / 2, r: 9, vx: 5, vy: 4 };
+    const WINNING_SCORE = 5;
+    const keys = Object.create(null);
+    const player = { x: 30, y: H / 2 - 50, w: 16, h: 100 };
+    const computer = { x: W - 46, y: H / 2 - 50, w: 16, h: 100 };
+    const ball = { x: W / 2, y: H / 2, r: 9, vx: 5, vy: 3 };
 
-    let leftScore = 0;
-    let rightScore = 0;
+    let playerScore = 0;
+    let computerScore = 0;
+    let running = false;
     let paused = false;
+    let gameOver = false;
     let lastTime = 0;
 
     function clamp(value, min, max) {
@@ -99,16 +104,26 @@
       ball.vy = (Math.random() * 6 - 3) || 3;
     }
 
-    function resetGame() {
-      leftScore = 0;
-      rightScore = 0;
-      left.y = H / 2 - left.h / 2;
-      right.y = H / 2 - right.h / 2;
+    function updateScore() {
+      scoreline.textContent = `YOU ${playerScore}   :   ${computerScore} COMPUTER`;
+    }
+
+    function startGame() {
+      playerScore = 0;
+      computerScore = 0;
+      player.y = H / 2 - player.h / 2;
+      computer.y = H / 2 - computer.h / 2;
       resetBall();
+      gameOver = false;
       paused = false;
+      running = true;
       pauseButton.textContent = 'Pause';
+      titleScreen.hidden = true;
+      gameScreen.hidden = false;
+      updateScore();
       lastTime = performance.now();
       draw();
+      requestAnimationFrame(loop);
     }
 
     function drawPaddle(paddle) {
@@ -122,51 +137,58 @@
 
       ctx.fillStyle = '#fff';
       for (let y = 0; y < H; y += 36) ctx.fillRect(W / 2 - 2, y, 4, 18);
-
-      drawPaddle(left);
-      drawPaddle(right);
-
+      drawPaddle(player);
+      drawPaddle(computer);
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff';
       ctx.fill();
 
-      ctx.font = 'bold 64px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(leftScore, W / 4, 82);
-      ctx.fillText(rightScore, W * 3 / 4, 82);
-
-      if (paused) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      if (paused || gameOver) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
         ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
         ctx.font = 'bold 48px monospace';
-        ctx.fillText('PAUSED', W / 2, H / 2);
+        ctx.fillText(gameOver ? (playerScore === WINNING_SCORE ? 'YOU WIN!' : 'COMPUTER WINS') : 'PAUSED', W / 2, H / 2);
+        if (gameOver) {
+          ctx.font = '24px monospace';
+          ctx.fillText('FIRST TO 5', W / 2, H / 2 + 56);
+        }
       }
+    }
+
+    function finishIfWon() {
+      if (playerScore >= WINNING_SCORE || computerScore >= WINNING_SCORE) {
+        gameOver = true;
+        running = false;
+        pauseButton.disabled = true;
+        draw();
+        return true;
+      }
+      return false;
     }
 
     function update(dt) {
       const playerSpeed = 520;
-      if (keys.w || keys.W) left.y -= playerSpeed * dt;
-      if (keys.s || keys.S) left.y += playerSpeed * dt;
-      left.y = clamp(left.y, 0, H - left.h);
+      if (keys.w || keys.W) player.y -= playerSpeed * dt;
+      if (keys.s || keys.S) player.y += playerSpeed * dt;
+      player.y = clamp(player.y, 0, H - player.h);
 
-      // The computer tracks the ball, but moves slowly enough to remain beatable.
       let targetY = H / 2;
       if (ball.vx > 0) {
-        const timeToPaddle = Math.max(0, (right.x - ball.x) / ball.vx / 60);
+        const timeToPaddle = Math.max(0, (computer.x - ball.x) / ball.vx / 60);
         let predictedY = ball.y + ball.vy * 60 * timeToPaddle;
         const bouncePeriod = H - ball.r * 2;
         predictedY = ((predictedY - ball.r) % (bouncePeriod * 2) + bouncePeriod * 2) % (bouncePeriod * 2);
         if (predictedY > bouncePeriod) predictedY = bouncePeriod * 2 - predictedY;
         targetY = predictedY + ball.r;
       }
-      const aiCenter = right.y + right.h / 2;
-      right.y = clamp(right.y + clamp(targetY - aiCenter, -360 * dt, 360 * dt), 0, H - right.h);
+      const computerCenter = computer.y + computer.h / 2;
+      computer.y = clamp(computer.y + clamp(targetY - computerCenter, -360 * dt, 360 * dt), 0, H - computer.h);
 
       ball.x += ball.vx * dt * 60;
       ball.y += ball.vy * dt * 60;
-
       if (ball.y - ball.r <= 0) {
         ball.y = ball.r;
         ball.vy *= -1;
@@ -183,59 +205,66 @@
           ball.y - ball.r <= paddle.y + paddle.h;
       }
 
-      if (ball.vx < 0 && hits(left)) {
-        ball.x = left.x + left.w + ball.r;
-        const offset = (ball.y - (left.y + left.h / 2)) / (left.h / 2);
+      if (ball.vx < 0 && hits(player)) {
+        ball.x = player.x + player.w + ball.r;
+        const offset = (ball.y - (player.y + player.h / 2)) / (player.h / 2);
         ball.vx = Math.abs(ball.vx) + 0.25;
         ball.vy = offset * 6;
       }
-      if (ball.vx > 0 && hits(right)) {
-        ball.x = right.x - ball.r;
-        const offset = (ball.y - (right.y + right.h / 2)) / (right.h / 2);
+      if (ball.vx > 0 && hits(computer)) {
+        ball.x = computer.x - ball.r;
+        const offset = (ball.y - (computer.y + computer.h / 2)) / (computer.h / 2);
         ball.vx = -(Math.abs(ball.vx) + 0.25);
         ball.vy = offset * 6;
       }
 
       if (ball.x + ball.r < 0) {
-        rightScore++;
+        computerScore++;
+        updateScore();
+        if (finishIfWon()) return;
         resetBall(1);
-      }
-      if (ball.x - ball.r > W) {
-        leftScore++;
+      } else if (ball.x - ball.r > W) {
+        playerScore++;
+        updateScore();
+        if (finishIfWon()) return;
         resetBall(-1);
       }
     }
 
     function loop(time) {
+      if (!running) return;
       const dt = Math.min((time - lastTime) / 1000 || 0, 0.025);
       lastTime = time;
-      if (!paused) update(dt);
+      if (!paused && !gameOver) update(dt);
       draw();
-      requestAnimationFrame(loop);
+      if (running) requestAnimationFrame(loop);
     }
 
     function togglePause() {
+      if (gameOver || !running) return;
       paused = !paused;
       pauseButton.textContent = paused ? 'Resume' : 'Pause';
       lastTime = performance.now();
       draw();
     }
 
+    playButton.addEventListener('click', startGame);
+    pauseButton.addEventListener('click', togglePause);
+    menuButton.addEventListener('click', () => {
+      running = false;
+      paused = false;
+      gameScreen.hidden = true;
+      titleScreen.hidden = false;
+      pauseButton.disabled = false;
+      pauseButton.textContent = 'Pause';
+    });
+
     window.addEventListener('keydown', (event) => {
       if ([' ', 'w', 'W', 's', 'S'].includes(event.key)) event.preventDefault();
       keys[event.key] = true;
       if (!event.repeat && (event.key === ' ' || event.key.toLowerCase() === 'p')) togglePause();
     });
-
-    window.addEventListener('keyup', (event) => {
-      keys[event.key] = false;
-    });
-
-    pauseButton.addEventListener('click', togglePause);
-    resetButton.addEventListener('click', resetGame);
-
-    resetGame();
-    requestAnimationFrame(loop);
+    window.addEventListener('keyup', (event) => { keys[event.key] = false; });
   </script>
 </body>
 </html>
