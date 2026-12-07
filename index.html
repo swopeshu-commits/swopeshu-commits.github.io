@@ -20,19 +20,20 @@
     .game-wrap { width: min(960px, calc(100vw - 24px)); text-align: center; }
     h1 { margin: 0 0 10px; font-size: clamp(24px, 5vw, 42px); letter-spacing: 0.15em; }
     .board {
-      position: relative;
+      display: grid;
       width: 100%;
       aspect-ratio: 16 / 9;
       border: 4px solid #fff;
       background: #000;
       box-shadow: 0 0 24px rgba(255, 255, 255, 0.12);
+      overflow: hidden;
     }
     canvas {
-      position: absolute;
-      inset: 0;
       display: block;
       width: 100%;
       height: 100%;
+      min-width: 0;
+      min-height: 0;
       background: #000;
     }
     .legend { margin: 8px 0 0; color: #bbb; font: 12px monospace; letter-spacing: 0.08em; }
