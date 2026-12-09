@@ -1,1 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b16">
+  <meta name="description" content="Pick a game and jump into the arcade: Breakout, Pong, and Snake.">
+  <title>Pixel Arcade — Choose Your Game</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b16;
+      --panel: rgba(18, 22, 42, .78);
+      --text: #f5f7ff;
+      --muted: #a4abc4;
+      --cyan: #66f5ef;
+      --purple: #a995ff;
+      --pink: #ff79c6;
+      --lime: #c6ff72;
+      --line: rgba(205, 215, 255, .13);
+    }
 
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at 50% -12%, rgba(108, 91, 255, .25), transparent 55%),
+        radial-gradient(ellipse at 100% 58%, rgba(255, 91, 183, .09), transparent 36%),
+        radial-gradient(ellipse at 0% 85%, rgba(69, 224, 221, .08), transparent 40%),
+        var(--bg);
+    }
+
+    body::before {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+      opacity: .16;
+      background-image: linear-gradient(rgba(165, 176, 255, .14) 1px, transparent 1px), linear-gradient(90deg, rgba(165, 176, 255, .14) 1px, transparent 1px);
+      background-size: 54px 54px;
+      mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+
+    .topbar { position: relative; z-index: 1; }
+    .nav {
+      display: flex;
+      min-height: 78px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 1px solid rgba(255,255,255,.09);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; }
+    .brand-mark {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      transform: rotate(45deg);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 22px rgba(102,245,239,.18);
+    }
+    .brand-mark span { transform: rotate(-45deg); font-size: 16px; }
+    .nav-note { color: var(--muted); font: 700 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; }
+
+    main { padding: 82px 0 70px; }
+    .intro { max-width: 740px; margin: 0 auto 48px; text-align: center; animation: rise-in .7s both; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 17px; color: var(--cyan); font-size: 10px; font-weight: 850; letter-spacing: .22em; text-transform: uppercase; }
+    .eyebrow::before, .eyebrow::after { width: 22px; height: 1px; content: ""; background: currentColor; box-shadow: 0 0 9px currentColor; }
+    h1 { margin: 0; font-size: clamp(44px, 8vw, 82px); line-height: .96; letter-spacing: -.075em; font-weight: 950; }
+    h1 span { color: transparent; -webkit-text-stroke: 1.5px var(--cyan); text-shadow: 0 0 32px rgba(102,245,239,.14); }
+    .intro-copy { max-width: 520px; margin: 21px auto 0; color: var(--muted); font-size: 15px; line-height: 1.75; }
+
+    .section-label { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 15px; color: #858da9; font: 700 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .16em; text-transform: uppercase; }
+    .section-label span:last-child { color: var(--cyan); }
+    .game-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
+    .game-card {
+      --accent: var(--cyan);
+      position: relative;
+      display: flex;
+      min-height: 355px;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 21px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(26, 31, 56, .87), rgba(13, 16, 31, .88));
+      box-shadow: 0 18px 50px rgba(0,0,0,.19);
+      transition: transform .28s ease, border-color .28s ease, box-shadow .28s ease;
+      animation: rise-in .7s both;
+    }
+    .game-card:nth-child(2) { --accent: var(--pink); animation-delay: .1s; }
+    .game-card:nth-child(3) { --accent: var(--lime); animation-delay: .2s; }
+    .game-card::before { position: absolute; top: -90px; right: -80px; width: 210px; height: 210px; border-radius: 50%; content: ""; background: var(--accent); opacity: .08; filter: blur(35px); transition: opacity .3s ease; }
+    .game-card:hover { transform: translateY(-7px); border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 24px 60px rgba(0,0,0,.32), 0 0 28px color-mix(in srgb, var(--accent) 10%, transparent); }
+    .game-card:hover::before { opacity: .15; }
+
+    .card-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; }
+    .game-number { color: #878eaa; font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; }
+    .status { display: inline-flex; align-items: center; gap: 7px; color: #aeb5cc; font: 700 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .status::before { width: 6px; height: 6px; border-radius: 50%; content: ""; background: var(--accent); box-shadow: 0 0 9px var(--accent); }
+
+    .art {
+      position: relative;
+      display: grid;
+      height: 146px;
+      place-items: center;
+      margin: 15px 0 17px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 8px;
+      background: radial-gradient(ellipse at center, rgba(255,255,255,.045), transparent 68%), #0b0e1b;
+    }
+    .art::after { position: absolute; inset: 0; content: ""; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0 5px, rgba(255,255,255,.018) 6px); }
+    .breakout-art { width: 78%; height: 95px; position: relative; border: 1px solid rgba(102,245,239,.36); box-shadow: inset 0 0 24px rgba(102,245,239,.06), 0 0 22px rgba(102,245,239,.05); }
+    .bricks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 13px 12px 0; }
+    .bricks i { height: 8px; border-radius: 2px; background: var(--cyan); box-shadow: 0 0 8px color-mix(in srgb, var(--cyan) 60%, transparent); }
+    .bricks i:nth-child(6n+2), .bricks i:nth-child(6n+3) { background: var(--purple); }
+    .bricks i:nth-child(6n+4), .bricks i:nth-child(6n+5) { background: var(--pink); }
+    .art-ball { position: absolute; right: 26%; bottom: 23px; width: 8px; height: 8px; border-radius: 50%; background: white; box-shadow: 0 0 13px var(--cyan); animation: bob 2.4s ease-in-out infinite; }
+    .art-paddle { position: absolute; bottom: 12px; left: 36%; width: 28%; height: 5px; border-radius: 5px; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+
+    .pong-art { width: 78%; height: 95px; position: relative; border: 1px solid rgba(255,121,198,.34); }
+    .pong-art::before { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; content: ""; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.45) 0 7px, transparent 7px 13px); }
+    .pong-paddle { position: absolute; top: 19px; width: 5px; height: 30px; border-radius: 3px; background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+    .pong-paddle.left { left: 13px; }
+    .pong-paddle.right { right: 13px; top: 45px; background: var(--purple); box-shadow: 0 0 10px var(--purple); }
+    .pong-ball { position: absolute; top: 42px; left: 57%; width: 8px; height: 8px; background: #fff; box-shadow: 0 0 13px var(--pink); animation: pong 2s ease-in-out infinite alternate; }
+
+    .snake-art { width: 78%; height: 95px; position: relative; border: 1px solid rgba(198,255,114,.3); background-image: linear-gradient(rgba(198,255,114,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(198,255,114,.08) 1px, transparent 1px); background-size: 16px 16px; }
+    .snake-segment { position: absolute; width: 13px; height: 13px; border-radius: 3px; background: var(--lime); box-shadow: 0 0 9px rgba(198,255,114,.45); }
+    .snake-segment.s1 { left: 29%; top: 54%; }
+    .snake-segment.s2 { left: 36%; top: 54%; }
+    .snake-segment.s3 { left: 43%; top: 54%; }
+    .snake-segment.s4 { left: 43%; top: 40%; }
+    .snake-food { position: absolute; left: 68%; top: 28%; width: 9px; height: 9px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 12px var(--pink); }
+
+    .card-copy { position: relative; z-index: 1; }
+    .card-copy h2 { margin: 0; font-size: 25px; letter-spacing: -.045em; }
+    .card-copy p { min-height: 44px; margin: 8px 0 19px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .play-link {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      padding: 0 14px;
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+      border-radius: 5px;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 7%, transparent);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      transition: color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease;
+    }
+    .play-link span:last-child { font-size: 17px; transition: transform .2s ease; }
+    .play-link:hover { transform: translateY(-2px); color: #090b16; background: var(--accent); box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 30%, transparent); }
+    .play-link:hover span:last-child { transform: translateX(4px); }
+    .play-link:focus-visible, .brand:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+
+    .bottom-note { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 27px 0 0; color: #747d9b; font: 700 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .13em; text-align: center; text-transform: uppercase; }
+    .bottom-note::before, .bottom-note::after { width: 28px; height: 1px; content: ""; background: var(--line); }
+    footer { padding: 18px 24px 26px; color: #737b96; font-size: 10px; text-align: center; }
+
+    @keyframes rise-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+    @keyframes pong { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
+
+    @media (max-width: 760px) {
+      .wrap { width: min(100% - 34px, 560px); }
+      main { padding: 66px 0 52px; }
+      .intro { margin-bottom: 37px; }
+      .game-grid { grid-template-columns: 1fr; gap: 13px; }
+      .game-card { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 1fr; grid-template-rows: auto 1fr auto; column-gap: 17px; padding: 17px; }
+      .card-top { grid-column: 1 / -1; }
+      .art { grid-column: 1; grid-row: 2 / 4; height: 150px; margin: 14px 0 0; }
+      .card-copy { grid-column: 2; grid-row: 2; align-self: end; }
+      .card-copy h2 { font-size: 23px; }
+      .card-copy p { min-height: 0; margin-bottom: 12px; }
+      .play-link { grid-column: 2; grid-row: 3; align-self: end; min-height: 40px; padding-inline: 10px; font-size: 9px; }
+    }
+    @media (max-width: 420px) {
+      .nav { min-height: 68px; }
+      .nav-note { max-width: 110px; text-align: right; font-size: 8px; }
+      main { padding-top: 52px; }
+      .intro-copy { font-size: 13px; }
+      .section-label { font-size: 8px; }
+      .game-card { column-gap: 12px; padding: 14px; }
+      .art { height: 125px; }
+      .card-copy h2 { font-size: 20px; }
+      .card-copy p { font-size: 11px; }
+      .play-link { letter-spacing: .08em; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="nav wrap" aria-label="Main navigation">
+      <a class="brand" href="Index.html" aria-label="Pixel Arcade home"><span class="brand-mark" aria-hidden="true"><span>▰</span></span> Pixel Arcade</a>
+      <span class="nav-note">Three classics. One place to play.</span>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Insert coin · Start playing</p>
+      <h1 id="page-title">Choose your<br><span>next high score.</span></h1>
+      <p class="intro-copy">Take a break and step into the arcade. Pick a classic, find your rhythm, and see how far you can go.</p>
+    </section>
+
+    <section aria-label="Choose a game">
+      <div class="section-label"><span>Arcade collection / 001—003</span><span>● All games ready</span></div>
+      <div class="game-grid">
+        <article class="game-card">
+          <div class="card-top"><span class="game-number">GAME 01</span><span class="status">Ready to play</span></div>
+          <div class="art" aria-hidden="true">
+            <div class="breakout-art"><div class="bricks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="art-ball"></span><span class="art-paddle"></span></div>
+          </div>
+          <div class="card-copy"><h2>Breakout</h2><p>Keep the ball in play, clear the bricks, and chase a new best.</p></div>
+          <a class="play-link" href="Breakout.html" aria-label="Play Breakout"><span>Play Breakout</span><span aria-hidden="true">↗</span></a>
+        </article>
+
+        <article class="game-card">
+          <div class="card-top"><span class="game-number">GAME 02</span><span class="status">Ready to play</span></div>
+          <div class="art" aria-hidden="true">
+            <div class="pong-art"><span class="pong-paddle left"></span><span class="pong-paddle right"></span><span class="pong-ball"></span></div>
+          </div>
+          <div class="card-copy"><h2>Pong</h2><p>Read the bounce, guard your side, and take on the computer.</p></div>
+          <a class="play-link" href="Pong.html" aria-label="Play Pong"><span>Play Pong</span><span aria-hidden="true">↗</span></a>
+        </article>
+
+        <article class="game-card">
+          <div class="card-top"><span class="game-number">GAME 03</span><span class="status">Ready to play</span></div>
+          <div class="art" aria-hidden="true">
+            <div class="snake-art"><span class="snake-segment s1"></span><span class="snake-segment s2"></span><span class="snake-segment s3"></span><span class="snake-segment s4"></span><span class="snake-food"></span></div>
+          </div>
+          <div class="card-copy"><h2>Snake</h2><p>Collect the dots, grow your snake, and don't run into yourself.</p></div>
+          <a class="play-link" href="snake.html" aria-label="Play Snake"><span>Play Snake</span><span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+      <p class="bottom-note">Pick a game · Make it count</p>
+    </section>
+  </main>
+
+  <footer>Built for the love of the game. &nbsp;·&nbsp; Have fun out there.</footer>
+</body>
+</html>
